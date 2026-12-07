@@ -2,18 +2,16 @@ import os from "node:os";
 import path from "node:path";
 import * as core from "@actions/core";
 import { isLoopback, Registry } from "./registry.js";
-import { CHANNELS, isDowngrade, isMajorChange, normalizeVersion, resolveTarget } from "./resolve.js";
-
-const PROJECT = "valley";
+import { isDowngrade, isMajorChange, normalizeVersion, resolveTarget, selectChannel } from "./resolve.js";
 
 /**
  * Reads the action inputs, resolves the target version, and writes outputs and a run summary.
  */
 export async function run() {
   // Inputs
+  const chartName = core.getInput("chart") || "valley";
   const channelName = core.getInput("channel") || "stable";
-  const channel = CHANNELS[channelName];
-  if (!channel) throw new Error(`channel must be one of ${Object.keys(CHANNELS).join(", ")}, got '${channelName}'`);
+  const { product, channel, repo } = selectChannel(chartName, channelName);
 
   // The alpha chart stopped at Valley 1.0.0; point its users at stable instead of failing silently later
   if (channel.retired) core.warning(`The ${channelName} channel is retired: Valley 1.0.0 ships everything it had in the stable chart, and ${channel.chart} gets no new releases. Switch to channel: stable, see https://github.com/Rein-Security/valley-update-action#upgrading-to-valley-100.`);
@@ -29,7 +27,7 @@ export async function run() {
   // Resolve
   // Plain http only for the local test registry, never for a real host
   const scheme = process.env.VALLEY_REGISTRY_SCHEME === "http" && isLoopback(host) ? "http" : "https";
-  const registry = new Registry({ host, repo: `${PROJECT}/${channel.chart}`, username, password, scheme });
+  const registry = new Registry({ host, repo, username, password, scheme });
   core.setSecret(await registry.login());
   const target = await resolveTarget(registry, channel);
   const changed = target.version !== current;
@@ -46,14 +44,14 @@ export async function run() {
 
   // Moving backwards is almost always a promotion mistake on Rein's side; refuse it unless the customer opted in
   if (downgrade && !allowDowngrade) {
-    throw new Error(`Valley ${target.version} is older than the ${current} you run. The promoted version moved backwards, so this action will not hand it to your apply step. If you really want to roll back, set allow-downgrade: true.`);
+    throw new Error(`${product} ${target.version} is older than the ${current} you run. The promoted version moved backwards, so this action will not hand it to your apply step. If you really want to roll back, set allow-downgrade: true.`);
   }
   // A major version is a breaking change; refuse it unless the customer opted in
   if (major && !allowMajor) {
-    throw new Error(`Valley ${target.version} is a new major version (you run ${current}). Major upgrades may need manual steps, so this action will not hand it to your apply step. Read the release notes at https://github.com/Rein-Security/valley-update-action/releases, then set allow-major: true to proceed.`);
+    throw new Error(`${product} ${target.version} is a new major version (you run ${current}). Major upgrades may need manual steps, so this action will not hand it to your apply step. Read the release notes at https://github.com/Rein-Security/valley-update-action/releases, then set allow-major: true to proceed.`);
   }
   if (pullChart && changed) {
-    const file = await registry.downloadChart(target.version, path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), "valley-chart"));
+    const file = await registry.downloadChart(target.version, path.join(process.env.RUNNER_TEMP ?? os.tmpdir(), `${chartName}-chart`));
     core.setOutput("chart-file", file);
     core.info(`downloaded ${file}`);
   }
@@ -61,8 +59,9 @@ export async function run() {
   // Run summary
   if (process.env.GITHUB_STEP_SUMMARY) {
     await core.summary
-      .addHeading("Valley update check", 3)
+      .addHeading(`${product} update check`, 3)
       .addTable([
+        ["Chart", `\`${chartName}\``],
         ["Channel", `\`${channelName}\``],
         ["You run", `\`${current}\``],
         ["You should run", `\`${target.version}\``],
@@ -72,7 +71,7 @@ export async function run() {
       ])
       .write();
   }
-  core.info(`channel=${channelName} current=${current} target=${target.version} changed=${changed}`);
+  core.info(`chart=${chartName} channel=${channelName} current=${current} target=${target.version} changed=${changed}`);
 }
 
 run().catch((err) => core.setFailed(err.message));

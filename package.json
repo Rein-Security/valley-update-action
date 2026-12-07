@@ -3,7 +3,7 @@
   "version": "1.0.1",
   "private": true,
   "license": "MIT",
-  "description": "GitHub Action that resolves the Valley chart version a customer should run",
+  "description": "GitHub Action that resolves the Rein chart version (Valley or rein-injector) a customer should run",
   "type": "module",
   "engines": {
     "node": ">=24"

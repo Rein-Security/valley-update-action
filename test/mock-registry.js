@@ -37,6 +37,10 @@ const ARTIFACTS = {
 const PAGE1 = ["0.59.0", "0.60.0-alpha.3", "0.60.0"];
 const PAGE2 = ["0.61.0", "0.62.0-rc.1", "0.62.0", "stable"];
 
+// The rein-injector chart lives in its own Harbor project; "stable" rides on 1.21.0, below the newest tag
+const INJECTOR_ARTIFACTS = { stable: "i21", "1.21.0": "i21", "1.22.0": "i22", "1.20.0": "i20" };
+const INJECTOR_TAGS = ["1.20.0", "1.21.0", "1.22.0", "stable"];
+
 // Tampered artifacts, reachable only by name: a lying digest header, and a layer digest the blob does not match
 const BAD_HEADER = "bad-header";
 const BAD_BLOB = "bad-blob";
@@ -75,6 +79,21 @@ export async function startMockRegistry() {
     if (url.pathname === "/v2/valley/valley/tags/list") {
       if (url.searchParams.has("last")) return json(res, 200, { name: "valley/valley", tags: PAGE2 });
       return json(res, 200, { name: "valley/valley", tags: PAGE1 }, { link: `</v2/valley/valley/tags/list?n=100&last=0.60.0>; rel="next"` });
+    }
+
+    // The rein-injector repository: one page of tags, manifests that differ per artifact
+    if (url.pathname === "/v2/rein-injector/rein-injector/tags/list") return json(res, 200, { name: "rein-injector/rein-injector", tags: INJECTOR_TAGS });
+    const injectorManifest = /^\/v2\/rein-injector\/rein-injector\/manifests\/(.+)$/.exec(url.pathname);
+    if (injectorManifest) {
+      const artifact = INJECTOR_ARTIFACTS[injectorManifest[1]];
+      if (!artifact) return json(res, 404, { errors: [{ code: "MANIFEST_UNKNOWN" }] });
+      const body = manifestBody(artifact);
+      res.writeHead(200, { "content-type": "application/vnd.oci.image.manifest.v1+json", "docker-content-digest": sha256Digest(body) });
+      return res.end(body);
+    }
+    if (url.pathname === `/v2/rein-injector/rein-injector/blobs/${CHART_DIGEST}`) {
+      res.writeHead(200, { "content-type": "application/octet-stream" });
+      return res.end(CHART_BYTES);
     }
 
     // Manifests carry the digest header and a Helm chart layer

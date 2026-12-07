@@ -117,3 +117,45 @@ describe("action entrypoint", () => {
     assert.doesNotMatch(stdout, /::warning::/);
   });
 });
+
+describe("action entrypoint with chart: rein-injector", () => {
+  it("should report an update from the rein-injector project and download that chart", async () => {
+    const { outputs, code } = await runAction({ chart: "rein-injector", "current-version": "1.20.0", "pull-chart": "true" });
+    assert.equal(code, 0);
+    assert.equal(outputs["changed"], "true");
+    assert.equal(outputs["target-version"], "1.21.0");
+    assert.equal(outputs["chart-ref"], `oci://127.0.0.1:${mock.port}/rein-injector/rein-injector`);
+    assert.match(outputs["chart-file"], /rein-injector-chart\/rein-injector-1\.21\.0\.tgz$/);
+  });
+
+  it("should report no update when already on the promoted version", async () => {
+    const { outputs, code } = await runAction({ chart: "rein-injector", "current-version": "1.21.0" });
+    assert.equal(code, 0);
+    assert.equal(outputs["changed"], "false");
+  });
+
+  it("should name rein-injector when it refuses a downgrade", async () => {
+    const { outputs, stdout, code } = await runAction({ chart: "rein-injector", "current-version": "1.22.0" });
+    assert.equal(code, 1);
+    assert.match(stdout, /::error::rein-injector 1\.21\.0 is older than the 1\.22\.0 you run/);
+    assert.equal(outputs["downgrade"], "true");
+  });
+
+  it("should name rein-injector when it refuses a major version", async () => {
+    const { stdout, code } = await runAction({ chart: "rein-injector", "current-version": "0.9.0" });
+    assert.equal(code, 1);
+    assert.match(stdout, /::error::rein-injector 1\.21\.0 is a new major version \(you run 0\.9\.0\)/);
+  });
+
+  it("should reject the alpha channel, which rein-injector does not have", async () => {
+    const { stdout, code } = await runAction({ chart: "rein-injector", channel: "alpha", "current-version": "1.20.0" });
+    assert.equal(code, 1);
+    assert.match(stdout, /::error::channel for chart rein-injector must be one of stable, got 'alpha'/);
+  });
+
+  it("should reject an unknown chart", async () => {
+    const { stdout, code } = await runAction({ chart: "collector", "current-version": "1.20.0" });
+    assert.equal(code, 1);
+    assert.match(stdout, /::error::chart must be one of valley, rein-injector, got 'collector'/);
+  });
+});

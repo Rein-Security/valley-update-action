@@ -1,5 +1,5 @@
 name: "Valley Update Check"
-description: "Resolves the Valley chart version your valley should run and compares it with the version you run today."
+description: "Resolves the Rein chart version (Valley or rein-injector) you should run and compares it with the version you run today."
 author: "Rein Security"
 
 branding:
@@ -7,8 +7,12 @@ branding:
   color: "blue"
 
 inputs:
+  chart:
+    description: "Which Rein chart to check: 'valley' or 'rein-injector'."
+    required: false
+    default: "valley"
   channel:
-    description: "Release channel to follow: 'stable' or 'alpha'. Picks the chart (valley or valley-alpha) and the pointer tag."
+    description: "Release channel to follow. For chart valley: 'stable' or 'alpha' (valley or valley-alpha). rein-injector has 'stable' only."
     required: false
     default: "stable"
   current-version:
@@ -19,7 +23,7 @@ inputs:
     required: false
     default: "hub.reinsec.app"
   registry-username:
-    description: "Your Rein registry username (robot$<valleyId>). Pull-only is enough."
+    description: "Your Rein registry username: robot$<valleyId> for Valley, the injector's pull-secret user for rein-injector. Pull-only is enough."
     required: true
   registry-password:
     description: "Your Rein registry password."
@@ -49,7 +53,7 @@ outputs:
   target-digest:
     description: "OCI digest of the target chart, for auditing."
   chart-ref:
-    description: "OCI reference of the chart without a version, e.g. oci://hub.reinsec.app/valley/valley."
+    description: "OCI reference of the chart without a version, e.g. oci://hub.reinsec.app/valley/valley or oci://hub.reinsec.app/rein-injector/rein-injector."
   chart-file:
     description: "Path to the downloaded .tgz. Empty unless pull-chart is 'true' and changed is 'true'."
 

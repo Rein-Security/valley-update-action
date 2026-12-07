@@ -1,6 +1,6 @@
 # Valley Update Check
 
-A GitHub Action that answers one question: **which Valley version should my valley run right now?**
+A GitHub Action that answers one question: **which Valley version should my valley run right now?** It answers the same question for the **rein-injector** chart, see [rein-injector](#rein-injector).
 
 It logs in to the Rein registry with the read-only credential you already have, follows the release pointer for your channel, and compares the result with the version you run today. It changes nothing in your cluster. You add one step after it that rolls the version out the way you already deploy: ArgoCD, a chart committed to Git, Pulumi, or plain Helm. See [`examples/`](examples/).
 
@@ -58,7 +58,8 @@ Workflows that open a pull request need the repository or organization setting *
 
 | Input | Required | Default | Meaning |
 | --- | --- | --- | --- |
-| `channel` | no | `stable` | `stable` or `alpha`. Picks the chart: `valley` or `valley-alpha`. Any version tag of that chart can be promoted, whatever its prerelease suffix. `alpha` is retired since Valley 1.0.0 and only prints a warning; see [Upgrading to Valley 1.0.0](#upgrading-to-valley-100). |
+| `chart` | no | `valley` | `valley` or `rein-injector`. Picks the Harbor project and chart, see [rein-injector](#rein-injector). |
+| `channel` | no | `stable` | For `valley`: `stable` or `alpha`. `rein-injector` has `stable` only. Picks the chart: `valley` or `valley-alpha`. Any version tag of that chart can be promoted, whatever its prerelease suffix. `alpha` is retired since Valley 1.0.0 and only prints a warning; see [Upgrading to Valley 1.0.0](#upgrading-to-valley-100). |
 | `current-version` | yes | | The chart version you run today, e.g. `0.61.0`. Read it from your own config, see the examples. |
 | `registry` | no | `hub.reinsec.app` | Rein registry host. |
 | `registry-username` | yes | | Your registry username, `robot$<valleyId>`. Pull-only is enough. |
@@ -102,6 +103,27 @@ Valley 1.0.0 is the GA release. The stable `valley` chart now ships ClickHouse, 
 1. Read the 1.0.0 [release notes](https://github.com/Rein-Security/valley-update-action/releases) and update your values file.
 2. Run once with `allow-major: true`, then remove it.
 3. If you used `channel: alpha`, switch to `channel: stable`. `valley-alpha` gets no new releases. Moving from an alpha version such as `0.25.0-alpha.63` to `1.0.0` also counts as a major change, so step 2 applies to you too.
+
+## rein-injector
+
+The Rein Injector chart is promoted the same way, in its own Harbor project: Rein moves the `stable` tag on `oci://hub.reinsec.app/rein-injector/rein-injector` when a new injector or loader release is ready for customers. Add `chart: rein-injector` and the action follows that pointer instead of Valley's:
+
+```yaml
+      - id: injector
+        uses: Rein-Security/valley-update-action@v1
+        with:
+          chart: rein-injector
+          current-version: ${{ steps.current.outputs.version }}   # e.g. 1.21.0, read from your config
+          registry-username: ${{ secrets.REIN_REGISTRY_USER }}
+          registry-password: ${{ secrets.REIN_REGISTRY_PASSWORD }}
+```
+
+- **Credential:** use the registry credential behind the injector's pull secret (`image.installer.pullSecret`, `rein-harbor-docker` by default). It already pulls `hub.reinsec.app/rein-injector/installer`, so it can read the chart too. A Valley robot (`robot$<valleyId>`) cannot.
+- **Channel:** `stable` only; `channel` can be left out.
+- **Outputs and guards** are the same as for Valley: `chart-ref` is `oci://hub.reinsec.app/rein-injector/rein-injector`, and downgrades and major versions fail the run unless allowed.
+- **Examples:** [`examples/rein-injector-argocd.yaml`](examples/rein-injector-argocd.yaml) opens a pull request, [`examples/rein-injector-helm.yaml`](examples/rein-injector-helm.yaml) upgrades the release directly. The other examples work too with `chart: rein-injector` added.
+
+Upgrading the chart rolls the injector, and pods created after that get the new loader. Running pods keep the loader they started with until they restart.
 
 ## You may not need this
 

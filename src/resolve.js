@@ -1,16 +1,40 @@
 import { RegistryError } from "./registry.js";
 
 /**
- * Release channels: which chart to look at. A channel is a chart repository, and any version tag in it
- * can be the promoted one, whatever its prerelease suffix. The promoted version carries the tag
- * "stable"; its digest identifies it.
+ * Charts Rein promotes, each in its own Harbor project, and their release channels. A channel is a chart
+ * repository, and any version tag in it can be the promoted one, whatever its prerelease suffix. The
+ * promoted version carries the tag "stable"; its digest identifies it.
  */
 const SEMVER_TAG = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
 const PROMOTED_TAG = "stable";
-export const CHANNELS = {
-  stable: { chart: "valley", pointer: PROMOTED_TAG, versionRe: SEMVER_TAG },
-  alpha: { chart: "valley-alpha", pointer: PROMOTED_TAG, versionRe: SEMVER_TAG, retired: true },
+export const CHARTS = {
+  valley: {
+    product: "Valley",
+    project: "valley",
+    channels: {
+      stable: { chart: "valley", pointer: PROMOTED_TAG, versionRe: SEMVER_TAG },
+      alpha: { chart: "valley-alpha", pointer: PROMOTED_TAG, versionRe: SEMVER_TAG, retired: true },
+    },
+  },
+  "rein-injector": {
+    product: "rein-injector",
+    project: "rein-injector",
+    channels: {
+      stable: { chart: "rein-injector", pointer: PROMOTED_TAG, versionRe: SEMVER_TAG },
+    },
+  },
 };
+
+/**
+ * Looks up a chart and one of its channels and returns { product, channel, repo }, failing on a name it does not know.
+ */
+export function selectChannel(chartName, channelName) {
+  const chart = Object.hasOwn(CHARTS, chartName) ? CHARTS[chartName] : null;
+  if (!chart) throw new Error(`chart must be one of ${Object.keys(CHARTS).join(", ")}, got '${chartName}'`);
+  const channel = Object.hasOwn(chart.channels, channelName) ? chart.channels[channelName] : null;
+  if (!channel) throw new Error(`channel for chart ${chartName} must be one of ${Object.keys(chart.channels).join(", ")}, got '${channelName}'`);
+  return { product: chart.product, channel, repo: `${chart.project}/${channel.chart}` };
+}
 
 const DEFAULT_MAX_CANDIDATES = 50;
 

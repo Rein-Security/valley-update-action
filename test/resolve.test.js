@@ -4,7 +4,9 @@ import os from "node:os";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { isLoopback, Registry, RegistryError } from "../src/registry.js";
-import { CHANNELS, compareVersions, isDowngrade, isMajorChange, normalizeVersion, resolveTarget, sortVersionsDesc } from "../src/resolve.js";
+import { CHARTS, compareVersions, isDowngrade, isMajorChange, normalizeVersion, resolveTarget, selectChannel, sortVersionsDesc } from "../src/resolve.js";
+
+const CHANNELS = CHARTS.valley.channels;
 import { BAD_BLOB, BAD_HEADER, CHART_BYTES, MOCK_PASSWORD, MOCK_USER, startMockRegistry } from "./mock-registry.js";
 
 let mock;
@@ -51,9 +53,35 @@ describe("isMajorChange", () => {
   });
 });
 
+describe("selectChannel", () => {
+  it("should map each chart and channel to its Harbor repository", () => {
+    assert.equal(selectChannel("valley", "stable").repo, "valley/valley");
+    assert.equal(selectChannel("valley", "alpha").repo, "valley/valley-alpha");
+    assert.equal(selectChannel("rein-injector", "stable").repo, "rein-injector/rein-injector");
+  });
+
+  it("should name the product in what it returns", () => {
+    assert.equal(selectChannel("valley", "stable").product, "Valley");
+    assert.equal(selectChannel("rein-injector", "stable").product, "rein-injector");
+  });
+
+  it("should reject an unknown chart, listing the known ones", () => {
+    assert.throws(() => selectChannel("collector", "stable"), /chart must be one of valley, rein-injector, got 'collector'/);
+  });
+
+  it("should reject a channel the chart does not have", () => {
+    assert.throws(() => selectChannel("rein-injector", "alpha"), /channel for chart rein-injector must be one of stable, got 'alpha'/);
+  });
+
+  it("should not treat inherited object keys as charts or channels", () => {
+    assert.throws(() => selectChannel("toString", "stable"), /chart must be one of/);
+    assert.throws(() => selectChannel("valley", "constructor"), /channel for chart valley/);
+  });
+});
+
 describe("CHANNELS", () => {
-  it("should accept any semver tag on both channels, reject the pointer name, and point at stable everywhere", () => {
-    for (const channel of [CHANNELS.stable, CHANNELS.alpha]) {
+  it("should accept any semver tag on every channel, reject the pointer name, and point at stable everywhere", () => {
+    for (const channel of [CHANNELS.stable, CHANNELS.alpha, CHARTS["rein-injector"].channels.stable]) {
       assert.equal(channel.pointer, "stable");
       assert.equal(channel.versionRe.test("0.61.0"), true);
       assert.equal(channel.versionRe.test("0.61.0-beta.2"), true);
@@ -140,6 +168,13 @@ describe("resolveTarget", () => {
     const registry = client(CHANNELS.alpha);
     await registry.login();
     await assert.rejects(resolveTarget(registry, CHANNELS.alpha), (err) => err instanceof RegistryError && /no 'stable' pointer in .*valley\/valley-alpha/.test(err.message));
+  });
+
+  it("should resolve the rein-injector pointer inside its own Harbor project", async () => {
+    const registry = new Registry({ host: `127.0.0.1:${mock.port}`, repo: selectChannel("rein-injector", "stable").repo, username: MOCK_USER, password: MOCK_PASSWORD, scheme: "http" });
+    await registry.login();
+    const target = await resolveTarget(registry, CHARTS["rein-injector"].channels.stable);
+    assert.equal(target.version, "1.21.0");
   });
 
   it("should reject a manifest whose digest header does not match its body", async () => {
