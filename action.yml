@@ -1,5 +1,5 @@
 name: "Valley Update Check"
-description: "Resolves the Rein chart version (Valley or rein-injector) you should run and compares it with the version you run today."
+description: "Alias of Rein-Security/actions/update. Resolves the Rein chart version (Valley or rein-injector) you should run and compares it with the version you run today."
 author: "Rein Security"
 
 branding:
@@ -44,19 +44,39 @@ inputs:
 outputs:
   changed:
     description: "'true' when target-version differs from current-version."
+    value: ${{ steps.update.outputs.changed }}
   major-change:
     description: "'true' when target-version has a different major version than current-version."
+    value: ${{ steps.update.outputs.major-change }}
   downgrade:
     description: "'true' when target-version is older than current-version."
+    value: ${{ steps.update.outputs.downgrade }}
   target-version:
     description: "The fixed chart version behind the channel pointer, e.g. 0.61.0."
+    value: ${{ steps.update.outputs.target-version }}
   target-digest:
     description: "OCI digest of the target chart, for auditing."
+    value: ${{ steps.update.outputs.target-digest }}
   chart-ref:
     description: "OCI reference of the chart without a version, e.g. oci://hub.reinsec.app/valley/valley or oci://hub.reinsec.app/rein-injector/rein-injector."
+    value: ${{ steps.update.outputs.chart-ref }}
   chart-file:
     description: "Path to the downloaded .tgz. Empty unless pull-chart is 'true' and changed is 'true'."
+    value: ${{ steps.update.outputs.chart-file }}
 
 runs:
-  using: "node24"
-  main: "dist/index.js"
+  # Alias: the action now lives in Rein-Security/actions/update; every input and output passes through
+  using: "composite"
+  steps:
+    - id: update
+      uses: Rein-Security/actions/update@v1
+      with:
+        chart: ${{ inputs.chart }}
+        channel: ${{ inputs.channel }}
+        current-version: ${{ inputs.current-version }}
+        registry: ${{ inputs.registry }}
+        registry-username: ${{ inputs.registry-username }}
+        registry-password: ${{ inputs.registry-password }}
+        pull-chart: ${{ inputs.pull-chart }}
+        allow-downgrade: ${{ inputs.allow-downgrade }}
+        allow-major: ${{ inputs.allow-major }}

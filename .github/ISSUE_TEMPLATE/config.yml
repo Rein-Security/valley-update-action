@@ -1,7 +1,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Help with your Valley
-    url: https://github.com/Rein-Security/valley-update-action#support
+    url: https://github.com/Rein-Security/actions/tree/main/update#support
     about: Anything about your own valley, registry credentials, or configuration goes to your Rein support contact, not here. Issues are public; never post your valley ID, credentials, or config.
   - name: Report a vulnerability
     url: https://github.com/Rein-Security/valley-update-action/security/advisories/new
