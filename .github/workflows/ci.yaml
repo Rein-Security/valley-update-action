@@ -30,31 +30,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 24
-          cache: npm
 
-      - run: npm ci
-
-      # Unit tests against the mock registry, source entrypoint
-      - run: npm test
-
-      # The committed bundle must match the source
-      - run: npm run build
-      - name: Check dist is up to date
+      # The alias must pass through every input and output of the action it wraps
+      - name: Check alias matches Rein-Security/actions/update@v1
         run: |
-          if ! git diff --quiet -- dist; then
-            echo "::error::dist/ is stale. Run 'npm run build' and commit the result."; git --no-pager diff --stat -- dist; exit 1
-          fi
-
-      # Same tests, but through the bundle the runner actually executes
-      - run: npm test
-        env:
-          ACTION_ENTRY: dist/index.js
+          curl -fsSL https://raw.githubusercontent.com/Rein-Security/actions/v1/update/action.yml -o /tmp/inner.yml
+          diff <(yq '.inputs | keys' /tmp/inner.yml) <(yq '.inputs | keys' action.yml) || { echo "::error::inputs differ from actions/update@v1"; exit 1; }
+          diff <(yq '.inputs | keys' /tmp/inner.yml) <(yq '.runs.steps[0].with | keys' action.yml) || { echo "::error::not every input is passed to actions/update@v1"; exit 1; }
+          diff <(yq '.outputs | keys' /tmp/inner.yml) <(yq '.outputs | keys' action.yml) || { echo "::error::outputs differ from actions/update@v1"; exit 1; }
 
       - name: actionlint
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yaml examples/argocd.yaml examples/chart-in-git.yaml examples/pulumi.yaml examples/helm.yaml
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yaml
 
   # The registry credential lives in the "integration" environment, which only main can use,
   # so the integration job never runs for pull requests or forks.
