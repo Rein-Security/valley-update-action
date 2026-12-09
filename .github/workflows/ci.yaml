@@ -39,8 +39,9 @@ jobs:
           diff <(yq '.inputs | keys' /tmp/inner.yml) <(yq '.runs.steps[0].with | keys' action.yml) || { echo "::error::not every input is passed to actions/update@v1"; exit 1; }
           diff <(yq '.outputs | keys' /tmp/inner.yml) <(yq '.outputs | keys' action.yml) || { echo "::error::outputs differ from actions/update@v1"; exit 1; }
 
+      # actionlint does not know the lockfile's `uses: $/` same-repo form yet
       - name: actionlint
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yaml
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color -ignore '[$]/' .github/workflows/*.yaml
 
   # The registry credential lives in the "integration" environment, which only main can use,
   # so the integration job never runs for pull requests or forks.
