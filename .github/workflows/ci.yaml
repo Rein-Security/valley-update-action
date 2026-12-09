@@ -29,7 +29,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
 
       # The alias must pass through every input and output of the action it wraps
       - name: Check alias matches Rein-Security/actions/update@v1
@@ -39,8 +39,9 @@ jobs:
           diff <(yq '.inputs | keys' /tmp/inner.yml) <(yq '.runs.steps[0].with | keys' action.yml) || { echo "::error::not every input is passed to actions/update@v1"; exit 1; }
           diff <(yq '.outputs | keys' /tmp/inner.yml) <(yq '.outputs | keys' action.yml) || { echo "::error::outputs differ from actions/update@v1"; exit 1; }
 
+      # actionlint does not know the lockfile's `uses: $/` same-repo form yet
       - name: actionlint
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yaml
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color -ignore '[$]/' .github/workflows/*.yaml
 
   # The registry credential lives in the "integration" environment, which only main can use,
   # so the integration job never runs for pull requests or forks.
@@ -71,12 +72,12 @@ jobs:
           echo "run=true" >> "$GITHUB_OUTPUT"
 
       - if: steps.secret.outputs.run == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       # Case 1: an old version is pinned, so an update must be reported
       - id: outdated
         if: steps.secret.outputs.run == 'true'
-        uses: ./
+        uses: $/
         with:
           channel: stable
           registry: hub.reinsec.app
@@ -100,7 +101,7 @@ jobs:
       # Case 2: already on the target, so nothing must be reported
       - id: current
         if: steps.secret.outputs.run == 'true'
-        uses: ./
+        uses: $/
         with:
           channel: stable
           registry: hub.reinsec.app

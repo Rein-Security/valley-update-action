@@ -1,0 +1,12 @@
+name: Actions Lockfile
+
+# Fails a PR when a workflow uses an action that .github/workflows/actions.lock does not pin.
+# See https://github.com/Rein-Security/devops/blob/main/docs/workflows/actions-lock.md
+on:
+  pull_request:
+
+jobs:
+  verify:
+    uses: Rein-Security/devops/.github/workflows/actions-lock.yaml@main
+    permissions:
+      contents: read
