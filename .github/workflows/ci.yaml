@@ -29,7 +29,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
 
       # The alias must pass through every input and output of the action it wraps
       - name: Check alias matches Rein-Security/actions/update@v1
@@ -71,12 +71,12 @@ jobs:
           echo "run=true" >> "$GITHUB_OUTPUT"
 
       - if: steps.secret.outputs.run == 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7.0.1
 
       # Case 1: an old version is pinned, so an update must be reported
       - id: outdated
         if: steps.secret.outputs.run == 'true'
-        uses: ./
+        uses: $/
         with:
           channel: stable
           registry: hub.reinsec.app
@@ -100,7 +100,7 @@ jobs:
       # Case 2: already on the target, so nothing must be reported
       - id: current
         if: steps.secret.outputs.run == 'true'
-        uses: ./
+        uses: $/
         with:
           channel: stable
           registry: hub.reinsec.app
