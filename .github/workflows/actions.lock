@@ -9,16 +9,16 @@ workflows:
         - 'rein-security/actions@v1'
     '.github/workflows/release.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'actions/create-github-app-token@v3.2.0'
+        - 'actions/create-github-app-token@v3.4.0'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
         owner_id: 44036562
         repo_id: 197814629
-    'actions/create-github-app-token@v3.2.0':
-        ref: 'v3.2.0'
-        commit: 'sha1-bcd2ba49218906704ab6c1aa796996da409d3eb1'
+    'actions/create-github-app-token@v3.4.0':
+        ref: 'v3.4.0'
+        commit: 'sha1-f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
         owner_id: 44036562
         repo_id: 642580244
     'rein-security/actions@v1':
