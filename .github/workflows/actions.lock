@@ -3,7 +3,9 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/actions-lock.yaml': []
+    '.github/workflows/actions-lock.yaml':
+        - 'actions/checkout@v7.0.1'
+        - 'github/gh-actions-lock@verify/v0.5.1'
     '.github/workflows/ci.yaml':
         - 'actions/checkout@v7.0.1'
         - 'rein-security/actions@v1'
@@ -21,6 +23,11 @@ dependencies:
         commit: 'sha1-f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
         owner_id: 44036562
         repo_id: 642580244
+    'github/gh-actions-lock@verify/v0.5.1':
+        ref: 'verify/v0.5.1'
+        commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
+        owner_id: 9919
+        repo_id: 1217640442
     'rein-security/actions@v1':
         ref: 'v1'
         commit: 'sha1-c0b010efbcc81a592ecc6b2367c9e71e0d844413'
