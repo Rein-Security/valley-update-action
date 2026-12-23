@@ -1,12 +1,22 @@
 name: Actions Lockfile
 
 # Fails a PR when a workflow uses an action that .github/workflows/actions.lock does not pin.
-# See https://github.com/Rein-Security/devops/blob/main/docs/workflows/actions-lock.md
+# After changing a `uses:` line, run `gh actions-lock` and commit actions.lock with it.
+# Inlined because a public repo cannot call private reusable workflows.
 on:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
-    uses: Rein-Security/devops/.github/workflows/actions-lock.yaml@main
-    permissions:
-      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      # Offline check, needs no token, so Dependabot PRs pass too
+      - uses: github/gh-actions-lock@verify/v0.5.1
+        with:
+          args: --verify-local
